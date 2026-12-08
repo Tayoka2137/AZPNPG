@@ -1,4 +1,4 @@
-package rsi.projekt.azpnpg;
+package rsi.projekt.entities;
 
 import jakarta.persistence.*;
 import lombok.Getter;
