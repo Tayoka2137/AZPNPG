@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<!--/*
+  M1 – Logowanie (FR-01). Formularz obsługuje Spring Security (formLogin, loginPage "/login").
+  Pola: username, password; token CSRF dodaje Thymeleaf (th:action).
+  Parametry adresu: ?error – błędne dane, ?logout – po wylogowaniu (FR-02).
+  Kontroler: wystarczy GET /login zwracający widok "login".
+*/-->
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Logowanie')}">
+  <meta charset="UTF-8">
+  <title>Logowanie – System wypożyczeń sprzętu MUP</title>
+  <link rel="stylesheet" href="../static/css/style.css">
+</head>
+<body class="strona-logowania">
+
+<main class="logowanie">
+  <form class="karta karta-logowania" method="post" th:action="@{/login}" action="#">
+    <h1>System wypożyczeń sprzętu MUP</h1>
+
+    <p class="komunikat sukces" role="status" th:if="${param.logout}">Wylogowano.</p>
+
+    <label for="username">Login</label>
+    <input id="username" name="username" type="text" maxlength="50" required autofocus autocomplete="username">
+
+    <label for="password">Hasło</label>
+    <input id="password" name="password" type="password" required autocomplete="current-password">
+
+    <button type="submit" class="przycisk przycisk-glowny pelna">Zaloguj się</button>
+
+    <!-- jeden ogólny komunikat – nie zdradza, czy login istnieje -->
+    <p class="komunikat blad" role="alert" th:if="${param.error}">Nieprawidłowy login lub hasło</p>
+  </form>
+</main>
+
+</body>
+</html>
