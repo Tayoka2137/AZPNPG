@@ -157,8 +157,8 @@ nazwa-projektu/
 ## 👤 Autorzy
 
 - **Adrian Zygmunt** – *Twórca / Maintainer* – [GitHub Profile](https://github.com/Tayoka2137)
-- **Przemysław Nikliborc** – *Twórca / Maintainer* – [GitHub Profile](https://github.com/twój-login)
-- **Piotr Grygiel** – *Twórca / Maintainer* – [GitHub Profile](https://github.com/twój-login)
+- **Przemysław Nikliborc** – *Twórca / Maintainer* – [GitHub Profile](https://github.com/Rinox01)
+- **Piotr Grygiel** – *Twórca / Maintainer* – [GitHub Profile](https://github.com/Piniu5)
 
 ---
 
