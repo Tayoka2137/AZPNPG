@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<!--/*
+  M3 – Rezerwacje (FR-08 – FR-13).
+  GET /rezerwacje        – wypożyczający: tylko własne rezerwacje (widokIT = false)
+  GET /admin/rezerwacje  – pracownik IT (rola ADMIN): wszystkie rezerwacje (widokIT = true)
+  Model:
+    rezerwacje : lista elementów z polami
+                   id (Integer), uzytkownik (String – nazwa), sprzet (String – nazwa),
+                   dataPocz (LocalDate), czasRez (Integer), terminZwrotu (LocalDate = dataPocz + czasRez),
+                   status (String: aktywna / wydana / zwrocona / anulowana),
+                   dataZwrotu (LocalDate albo null), dniPrzetrzymania (Integer albo null; > 0 = przetrzymanie)
+    + atrybuty wspólne z fragments/layout.html (nazwaUzytkownika, widokIT, komunikat, blad)
+  Akcje (POST z tokenem CSRF, odpowiedź: przekierowanie / 403 / 409):
+    /rezerwacje/{id}/anuluj         – właściciel, status aktywna (UC-05)
+    /admin/rezerwacje/{id}/wydaj    – pracownik IT, status aktywna (UC-06)
+    /admin/rezerwacje/{id}/zwrot    – pracownik IT, status wydana (UC-07)
+*/-->
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${widokIT} ? 'Rezerwacje' : 'Moje rezerwacje')}">
+  <meta charset="UTF-8">
+  <title>Rezerwacje – System wypożyczeń sprzętu MUP</title>
+  <link rel="stylesheet" href="../static/css/style.css">
+  <script src="../static/js/app.js" defer></script>
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: naglowek}" class="pasek">
+  <a class="marka" href="sprzet.html">System wypożyczeń sprzętu MUP</a>
+  <nav class="menu">
+    <span class="uzytkownik">Ewa Serwis (pracownik IT)</span>
+    <a href="sprzet.html">Sprzęt</a>
+    <a href="rezerwacje.html">Rezerwacje</a>
+    <form class="wyloguj" action="login.html"><button type="submit" class="link">Wyloguj</button></form>
+  </nav>
+</header>
+
+<main class="tresc">
+  <div th:replace="~{fragments/layout :: komunikaty}"></div>
+
+  <h1 th:text="${widokIT} ? 'Rezerwacje' : 'Moje rezerwacje'">Rezerwacje</h1>
+
+  <div class="tabela-ramka">
+    <table class="tabela">
+      <thead>
+        <tr>
+          <th class="kol-id">ID</th>
+          <th th:if="${widokIT}">Użytkownik</th>
+          <th>Sprzęt</th>
+          <th>Od</th>
+          <th>Dni</th>
+          <th>Termin zwrotu</th>
+          <th>Status</th>
+          <th>Data zwrotu</th>
+          <th>Przetrzymanie</th>
+          <th class="kol-akcja">Akcja</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="r : ${rezerwacje}"
+            th:classappend="${r.dniPrzetrzymania != null and r.dniPrzetrzymania > 0} ? 'przetrzymana'">
+          <td th:text="${r.id}">1</td>
+          <td th:if="${widokIT}" th:text="${r.uzytkownik}">Jan Kowalski</td>
+          <td th:text="${r.sprzet}">Laptop Dell</td>
+          <td th:text="${#temporals.format(r.dataPocz, 'dd.MM.yyyy')}">23.11.2026</td>
+          <td th:text="${r.czasRez}">5</td>
+          <td th:text="${#temporals.format(r.terminZwrotu, 'dd.MM.yyyy')}">28.11.2026</td>
+          <td><span class="status" th:classappend="'status-' + ${r.status}" th:text="${r.status}">aktywna</span></td>
+          <td th:text="${r.dataZwrotu != null} ? ${#temporals.format(r.dataZwrotu, 'dd.MM.yyyy')} : '–'">–</td>
+          <td th:text="${r.dniPrzetrzymania != null} ? ${r.dniPrzetrzymania} + ' dni' : '–'">–</td>
+          <td>
+            <!-- wypożyczający: anulowanie własnej aktywnej rezerwacji, z potwierdzeniem -->
+            <form method="post" class="js-potwierdz" th:if="${!widokIT and r.status == 'aktywna'}"
+                  th:action="@{/rezerwacje/{id}/anuluj(id=${r.id})}"
+                  th:data-pytanie="'Anulować rezerwację: ' + ${r.sprzet} + '?'" hidden th:hidden="${false}">
+              <button type="submit" class="przycisk przycisk-drugi pelna">Anuluj</button>
+            </form>
+            <!-- pracownik IT: wydanie i przyjęcie zwrotu -->
+            <form method="post" th:if="${widokIT and r.status == 'aktywna'}"
+                  th:action="@{/admin/rezerwacje/{id}/wydaj(id=${r.id})}" action="#">
+              <button type="submit" class="przycisk przycisk-glowny pelna">Wydaj</button>
+            </form>
+            <form method="post" class="js-potwierdz" th:if="${widokIT and r.status == 'wydana'}"
+                  th:action="@{/admin/rezerwacje/{id}/zwrot(id=${r.id})}"
+                  th:data-pytanie="'Przyjąć zwrot: ' + ${r.sprzet} + '?'" hidden th:hidden="${false}">
+              <button type="submit" class="przycisk przycisk-glowny pelna">Przyjmij zwrot</button>
+            </form>
+          </td>
+        </tr>
+        <tr th:remove="all" class="przetrzymana">
+          <td>4</td><td>Jan Kowalski</td><td>Laptop Lenovo</td><td>11.11.2026</td><td>7</td><td>18.11.2026</td>
+          <td><span class="status status-wydana">wydana</span></td><td>–</td><td>3 dni</td>
+          <td><form class="js-potwierdz" data-pytanie="Przyjąć zwrot: Laptop Lenovo?" action="#"><button type="submit" class="przycisk przycisk-glowny pelna">Przyjmij zwrot</button></form></td>
+        </tr>
+        <tr th:remove="all">
+          <td>6</td><td>Tomasz Wiśniewski</td><td>Laptop HP</td><td>22.10.2026</td><td>7</td><td>29.10.2026</td>
+          <td><span class="status status-zwrocona">zwrocona</span></td><td>02.11.2026</td><td>4 dni</td><td></td>
+        </tr>
+        <tr th:remove="all">
+          <td>7</td><td>Tomasz Wiśniewski</td><td>Kamera Logitech</td><td>09.11.2026</td><td>3</td><td>12.11.2026</td>
+          <td><span class="status status-anulowana">anulowana</span></td><td>–</td><td>–</td><td></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(rezerwacje)}" hidden th:hidden="${false}">
+          <td th:colspan="${widokIT} ? 10 : 9" class="pusto">Brak rezerwacji.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="legenda"><span class="probka przetrzymana"></span> sprzęt przetrzymany po terminie zwrotu (FR-13)</p>
+</main>
+
+</body>
+</html>
