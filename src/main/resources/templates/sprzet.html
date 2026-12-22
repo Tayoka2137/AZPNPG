@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<!--/*
+  M2 – Lista sprzętu z filtrem typu i formularzem rezerwacji (FR-03 – FR-06).
+  GET /?typ={id_typu}  (bez parametru – wszystkie typy)
+  Model:
+    sprzety    : lista elementów z polami
+                   id (Integer), nazwa (String), model (String), typ (String – nazwa typu),
+                   dostepny (boolean – brak rezerwacji aktywna/wydana)
+    typy       : lista TypSprzetu (id, nazwa) – opcje filtra
+    wybranyTyp : Integer albo null – aktualnie wybrany typ
+    + atrybuty wspólne z fragments/layout.html (nazwaUzytkownika, widokIT, komunikat, blad)
+  Formularz rezerwacji: POST /rezerwacje z polami id_sprzetu, data_pocz (yyyy-MM-dd), czas_rez (1–30)
+  oraz tokenem CSRF. Walidacja w przeglądarce (app.js) nie zastępuje walidacji na serwerze (FR-07).
+*/-->
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sprzęt do wypożyczenia')}">
+  <meta charset="UTF-8">
+  <title>Sprzęt do wypożyczenia – System wypożyczeń sprzętu MUP</title>
+  <link rel="stylesheet" href="../static/css/style.css">
+  <script src="../static/js/app.js" defer></script>
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: naglowek}" class="pasek">
+  <a class="marka" href="sprzet.html">System wypożyczeń sprzętu MUP</a>
+  <nav class="menu">
+    <span class="uzytkownik">Jan Kowalski</span>
+    <a href="sprzet.html">Sprzęt</a>
+    <a href="rezerwacje.html">Rezerwacje</a>
+    <form class="wyloguj" action="login.html"><button type="submit" class="link">Wyloguj</button></form>
+  </nav>
+</header>
+
+<main class="tresc">
+  <div th:replace="~{fragments/layout :: komunikaty}"></div>
+
+  <h1>Sprzęt do wypożyczenia</h1>
+
+  <!-- formularz filtra; pole wyboru stoi nad kolumną "Typ" (FR-04) -->
+  <form id="filtr-typu" method="get" th:action="@{/}" action="sprzet.html"></form>
+
+  <div class="tabela-ramka">
+    <table class="tabela">
+      <thead>
+        <tr class="wiersz-filtra">
+          <th colspan="3"></th>
+          <th>
+            <label class="ukryte" for="typ">Typ sprzętu</label>
+            <select id="typ" name="typ" form="filtr-typu" data-auto-submit>
+              <option value="" th:selected="${wybranyTyp == null}">Typ: Wszystkie</option>
+              <option th:each="t : ${typy}" th:value="${t.id}" th:text="${t.nazwa}"
+                      th:selected="${t.id == wybranyTyp}">Laptop</option>
+              <option th:remove="all">Projektor</option>
+            </select>
+            <noscript><button type="submit" form="filtr-typu" class="przycisk przycisk-drugi">Filtruj</button></noscript>
+          </th>
+          <th></th>
+        </tr>
+        <tr>
+          <th class="kol-id">ID</th>
+          <th>Nazwa</th>
+          <th>Model</th>
+          <th>Typ</th>
+          <th class="kol-akcja">Akcja</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="s : ${sprzety}">
+          <td th:text="${s.id}">1</td>
+          <td th:text="${s.nazwa}">Laptop Dell</td>
+          <td th:text="${s.model}">Latitude 5440</td>
+          <td th:text="${s.typ}">Laptop</td>
+          <td>
+            <button type="button" class="przycisk przycisk-glowny pelna js-rezerwuj"
+                    th:if="${s.dostepny and !widokIT}"
+                    th:data-id="${s.id}" th:data-nazwa="${s.nazwa + ' (' + s.model + ')'}"
+                    data-id="3" data-nazwa="Laptop HP (ProBook 450)">Zarezerwuj</button>
+            <span class="znacznik dostepny" th:if="${s.dostepny and widokIT}" hidden th:hidden="${false}">dostępny</span>
+            <button type="button" class="przycisk pelna" disabled th:if="${!s.dostepny}"
+                    hidden th:hidden="${false}">Niedostępny</button>
+          </td>
+        </tr>
+        <tr th:remove="all">
+          <td>2</td><td>Laptop Lenovo</td><td>ThinkPad E14</td><td>Laptop</td>
+          <td><button type="button" class="przycisk pelna" disabled>Niedostępny</button></td>
+        </tr>
+        <tr th:remove="all">
+          <td>5</td><td>Projektor BenQ</td><td>MW560</td><td>Projektor</td>
+          <td><button type="button" class="przycisk przycisk-glowny pelna js-rezerwuj"
+                      data-id="5" data-nazwa="Projektor BenQ (MW560)">Zarezerwuj</button></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(sprzety)}" hidden th:hidden="${false}">
+          <td colspan="5" class="pusto">Brak sprzętu wybranego typu.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- formularz rezerwacji (UC-03) – pokazywany po kliknięciu "Zarezerwuj" -->
+  <section id="panel-rezerwacji" class="karta panel-rezerwacji" th:unless="${widokIT}" hidden>
+    <h2>Rezerwacja: <span id="rez-nazwa">Laptop HP (ProBook 450)</span></h2>
+    <form id="form-rezerwacji" method="post" th:action="@{/rezerwacje}" action="rezerwacje.html" novalidate>
+      <input type="hidden" name="id_sprzetu" id="rez-id">
+      <div class="pola">
+        <div class="pole">
+          <label for="data_pocz">Data początku</label>
+          <input type="date" id="data_pocz" name="data_pocz" required>
+        </div>
+        <div class="pole">
+          <label for="czas_rez">Czas rezerwacji (dni)</label>
+          <input type="number" id="czas_rez" name="czas_rez" min="1" max="30" step="1" required>
+        </div>
+        <p class="komunikat blad" id="rez-blad" role="alert" hidden></p>
+      </div>
+      <div class="akcje">
+        <button type="submit" class="przycisk przycisk-glowny">Zarezerwuj</button>
+        <button type="button" class="przycisk przycisk-drugi" id="rez-anuluj">Anuluj</button>
+      </div>
+    </form>
+  </section>
+</main>
+
+</body>
+</html>

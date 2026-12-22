@@ -1,0 +1,169 @@
+/* System wypożyczeń sprzętu MUP – wspólny arkusz stylów (makiety M1–M3) */
+
+:root {
+  --granat: #1a364f;
+  --niebieski: #1f6fb2;
+  --niebieski-ciemny: #185a91;
+  --tlo: #f6f8fa;
+  --ramka: #c9d2db;
+  --tekst: #1d2733;
+  --szary: #6b7682;
+  --nieaktywny: #ced4da;
+  --czerwony: #c0392b;
+  --czerwony-tlo: #fdecea;
+  --zielony: #1e7b45;
+  --zielony-tlo: #e7f5ec;
+  --przetrzymana: #fdeeee;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+  font-size: 15px;
+  color: var(--tekst);
+  background: var(--tlo);
+}
+
+h1 { font-size: 1.4rem; color: var(--granat); margin: 0 0 1rem; }
+h2 { font-size: 1.1rem; color: var(--granat); margin: 0 0 1rem; }
+
+.ukryte {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* ---------- pasek górny ---------- */
+.pasek {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .5rem 1.5rem;
+  padding: .9rem 1.5rem;
+  background: var(--granat);
+  color: #fff;
+}
+.marka { color: #fff; font-weight: 700; font-size: 1.1rem; text-decoration: none; }
+.menu { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; }
+.menu a, .menu .link { color: #fff; text-decoration: none; }
+.menu a:hover, .menu .link:hover { text-decoration: underline; }
+.uzytkownik { opacity: .85; }
+.wyloguj { margin: 0; }
+.link {
+  background: none; border: 0; padding: 0; font: inherit; cursor: pointer;
+}
+
+/* ---------- treść ---------- */
+.tresc { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
+
+.karta {
+  background: #fff;
+  border: 1px solid var(--ramka);
+  border-radius: 4px;
+  padding: 1.5rem;
+}
+
+/* ---------- komunikaty ---------- */
+.komunikat {
+  margin: 0 0 1rem;
+  padding: .7rem 1rem;
+  border: 1px solid;
+  border-radius: 4px;
+}
+.komunikat.blad { color: var(--czerwony); background: var(--czerwony-tlo); border-color: var(--czerwony); }
+.komunikat.sukces { color: var(--zielony); background: var(--zielony-tlo); border-color: var(--zielony); }
+
+/* ---------- przyciski ---------- */
+.przycisk {
+  display: inline-block;
+  padding: .45rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--nieaktywny);
+  color: #555;
+}
+.przycisk-glowny { background: var(--niebieski); color: #fff; }
+.przycisk-glowny:hover { background: var(--niebieski-ciemny); }
+.przycisk-drugi { background: #fff; color: var(--granat); border-color: var(--granat); }
+.przycisk-drugi:hover { background: #eef2f6; }
+.przycisk:disabled { background: var(--nieaktywny); color: #6c757d; border-color: transparent; cursor: not-allowed; }
+.przycisk:focus-visible, .link:focus-visible, a:focus-visible,
+input:focus-visible, select:focus-visible {
+  outline: 3px solid #8ab8e6; outline-offset: 1px;
+}
+.pelna { width: 100%; }
+
+/* ---------- formularze ---------- */
+label { display: block; margin-bottom: .3rem; }
+input[type="text"], input[type="password"], input[type="date"], input[type="number"], select {
+  width: 100%;
+  padding: .5rem .6rem;
+  font: inherit;
+  color: var(--tekst);
+  background: #fff;
+  border: 1px solid var(--granat);
+  border-radius: 3px;
+}
+input[aria-invalid="true"] { border-color: var(--czerwony); }
+
+/* ---------- logowanie (M1) ---------- */
+.strona-logowania { display: flex; min-height: 100vh; align-items: center; justify-content: center; }
+.logowanie { width: 100%; max-width: 400px; padding: 1rem; }
+.karta-logowania h1 { text-align: center; font-size: 1.25rem; margin-bottom: 1.5rem; }
+.karta-logowania input { margin-bottom: 1rem; }
+.karta-logowania .przycisk { margin: .5rem 0 1rem; padding: .65rem; font-weight: 600; }
+.karta-logowania .komunikat { text-align: center; }
+
+/* ---------- tabele (M2, M3) ---------- */
+.tabela-ramka { overflow-x: auto; background: #fff; border: 1px solid var(--ramka); border-radius: 4px; }
+.tabela { width: 100%; border-collapse: collapse; }
+.tabela th, .tabela td {
+  padding: .55rem .75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--ramka);
+  white-space: nowrap;
+}
+.tabela thead tr:last-child th { background: #e9edf1; color: var(--granat); }
+.tabela tbody tr:hover { background: #f5f8fb; }
+.tabela tbody tr.przetrzymana { background: var(--przetrzymana); }
+.tabela .kol-id { width: 4rem; }
+.tabela .kol-akcja { width: 11rem; }
+.tabela td form { margin: 0; }
+.wiersz-filtra th { background: #fff; border-bottom: 0; padding-bottom: .25rem; }
+.wiersz-filtra select { border-color: var(--niebieski); min-width: 11rem; }
+.pusto { text-align: center; color: var(--szary); padding: 1.5rem; }
+
+.status { display: inline-block; padding: .1rem .5rem; border-radius: 3px; font-size: .9em; }
+.status-aktywna { background: #e3eefa; color: var(--niebieski-ciemny); }
+.status-wydana { background: #fff3d6; color: #7a5300; }
+.status-zwrocona { background: var(--zielony-tlo); color: var(--zielony); }
+.status-anulowana { background: #eceff2; color: var(--szary); }
+
+.znacznik.dostepny { color: var(--zielony); }
+
+.legenda { color: var(--szary); font-size: .9em; display: flex; align-items: center; gap: .5rem; }
+.probka { display: inline-block; width: 1.2rem; height: .9rem; border: 1px solid var(--ramka); }
+.probka.przetrzymana { background: var(--przetrzymana); }
+
+/* ---------- panel rezerwacji (M2) ---------- */
+.panel-rezerwacji { margin-top: 1.5rem; border-color: var(--niebieski); }
+.pola { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem 2rem; margin-bottom: 1.25rem; }
+.pole { flex: 0 1 15rem; }
+.pola .komunikat { flex: 1 1 18rem; margin: 0; }
+.akcje { display: flex; flex-wrap: wrap; gap: 1rem; }
+.akcje .przycisk { min-width: 9rem; padding: .6rem 1rem; }
+
+/* ---------- błąd ---------- */
+.karta-bledu { max-width: 520px; margin: 2rem auto; text-align: center; }
+.kod-bledu { color: var(--szary); margin-bottom: 1.5rem; }
+
+@media (max-width: 640px) {
+  .pasek { padding: .75rem 1rem; }
+  .tresc { padding: 1rem; }
+  .pole { flex-basis: 100%; }
+}
