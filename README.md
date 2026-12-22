@@ -59,7 +59,7 @@ Zanim uruchomisz projekt lokalnie, upewnij się, że posiadasz zainstalowane pon
 2. **MySQL Server** (wersja 8.0+) – [Pobierz MySQL](https://dev.mysql.com/downloads/installer/)
 3. **Maven**
 4. **IDE** IntelliJ Idea
-
+5. **Docker / Docker Desktop**
 ---
 
 ## 🚀 Konfiguracja i uruchomienie
@@ -71,48 +71,39 @@ cd nazwa-projektu
 ```
 
 ### 2. Konfiguracja bazy danych MySQL
-Utwórz nową bazę danych w MySQL (np. za pomocą MySQL Workbench, DBeaver lub terminala):
-
-```sql
-CREATE DATABASE nazwa_bazy_danych CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
+Baza danych tworzona jest automatycznie w środowisku Docker
 
 ### 3. Konfiguracja `application.properties` / `application.yml`
-Otwórz plik `src/main/resources/application.properties` i skonfiguruj połączenie z bazą danych:
+Utwórz plik `.env` i ustaw następujące zmienne:
 
 ```properties
-# Serwer
-server.port=8080
+# Baza Danych
+MARIADB_ROOT_PASSWORD= HASŁO ROOT
+MARIADB_DATABASE= NAZWA BAZY DANYCH
+MARIADB_USER= NAZWA UŻYTKOWNIKA BAZY DANYCH
+MARIADB_PASSWORD= HASŁO UŻYTKOWNIKA BAZY DANYCH
 
-# Konfiguracja MySQL
-spring.datasource.url=jdbc:mysql://localhost:3306/nazwa_bazy_danych?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-spring.datasource.username=TWÓJ_UŻYTKOWNIK_MYSQL
-spring.datasource.password=TWOJE_HASŁO_MYSQL
-spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+# Spring Boot
+SPRING_DATASOURCE_URL=jdbc:mariadb://mariadb:3306/NAZWA BAZY DANYCH
+SPRING_DATASOURCE_USERNAME= NAZWA UŻYTKOWNIKA BAZY DANYCH
+SPRING_DATASOURCE_PASSWORD= HASŁO UŻYTKOWNIKA BAZY DANYCH
 
-# JPA / Hibernate
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.show-sql=true
-spring.jpa.properties.hibernate.format_sql=true
-spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
-
-# Thymeleaf Cache (wyłączony dla celów deweloperskich)
-spring.thymeleaf.cache=false
 ```
-
 ### 4. Uruchomienie aplikacji
 
 Z poziomu katalogu głównego projektu wykonaj polecenie:
 
-**Linux / macOS:**
+**Linux / macOS / Windows:**
 ```bash
-./mvnw spring-boot:run
+docker compose up -d
 ```
 
-**Windows:**
-```cmd
-mvnw.cmd spring-boot:run
+Lub przy starszej wersji Dockera
+
+```bash
+docker-compose up -d
 ```
+
 
 Po pomyślnym uruchomieniu aplikacja będzie dostępna pod adresem:
 👉 `http://localhost:8080`
