@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<!--/*
+  Strona błędu używana automatycznie przez Spring Boot (np. 403 przy braku uprawnień – NFR-02, 404).
+  Model (Spring Boot): status (Integer), error (String).
+*/-->
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Błąd')}">
+  <meta charset="UTF-8">
+  <title>Błąd – System wypożyczeń sprzętu MUP</title>
+  <link rel="stylesheet" href="../static/css/style.css">
+</head>
+<body>
+
+<header class="pasek">
+  <a class="marka" th:href="@{/}" href="sprzet.html">System wypożyczeń sprzętu MUP</a>
+</header>
+
+<main class="tresc">
+  <section class="karta karta-bledu">
+    <h1 th:switch="${status}">
+      <span th:case="403">Brak uprawnień do tej operacji</span>
+      <span th:case="404" hidden th:hidden="${false}">Nie znaleziono strony</span>
+      <span th:case="*" hidden th:hidden="${false}">Wystąpił błąd</span>
+    </h1>
+    <p class="kod-bledu" th:text="'Kod: ' + ${status}">Kod: 403</p>
+    <a class="przycisk przycisk-glowny" th:href="@{/}" href="sprzet.html">Wróć do listy sprzętu</a>
+  </section>
+</main>
+
+</body>
+</html>
