@@ -26,7 +26,7 @@ Przedstaw tutaj szerszy opis projektu. Możesz opisać motywację do jego stworz
 ## 🛠️ Stos technologiczny
 
 ### Backend
-- **Java 27**
+- **Java 25**
 - **Spring Boot**
 
 
@@ -36,18 +36,21 @@ Przedstaw tutaj szerszy opis projektu. Możesz opisać motywację do jego stworz
 
 
 ### Baza danych & Inne
-- **MySQL**
+- **MariaDB**
 - **Hibernate / JPA**
+- **Jakarta**
+- **Lombok**
+- **Docker**
 
 ---
 
 ## ✨ Funkcjonalności
 
-- 🔐 **Autentykacja i autoryzacja** – logowanie, rejestracja, podział na role (np. USER, ADMIN).
-- 📝 **Operacje CRUD** – zarządzanie zasobami w systemie.
+- 🔐 **Autentykacja i autoryzacja** – logowanie, rejestracja, podział na role (USER, ADMIN).
+- 📝 **Operacje CRUD** – zarządzanie encjami w systemie.
 - 🎨 **Dynamiczny widok** – renderowanie stron po stronie serwera dzięki silnikowi Thymeleaf.
 - ⚡ **Interaktywność UI** – dynamiczne formularze i walidacja w JavaScript.
-- 📊 **Obsługa bazy danych** – trwałość danych realizowana przez MySQL i Spring Data JPA.
+- 📊 **Obsługa bazy danych** – trwałość danych realizowana przez MariaDB i Spring Data JPA.
 
 ---
 
@@ -66,7 +69,7 @@ git clone https://github.com/Tayoka2137/AZPNPG.git
 cd AZPNPG
 ```
 
-### 2. Konfiguracja bazy danych MySQL
+### 2. Konfiguracja bazy danych MariaDB
 Baza danych tworzona jest automatycznie w środowisku Docker
 
 ### 3. Konfiguracja `application.properties` / `application.yml`
@@ -98,6 +101,8 @@ chmod +x start-linux.sh
 ```bash
 powershell -ExecutionPolicy Bypass -File .\start-windows.ps1
 ```
+
+Przy pierwszym uruchomieniu hasło do konta administratora jest wyświetlane w terminalu
 
 Po pomyślnym uruchomieniu aplikacja będzie dostępna pod adresem:
 👉 `http://localhost:8080`
