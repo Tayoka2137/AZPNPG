@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <!--/*
   M2 – Lista sprzętu z filtrem typu i formularzem rezerwacji (FR-03 – FR-06).
   GET /?typ={id_typu}  (bez parametru – wszystkie typy)
@@ -12,8 +11,9 @@
   Formularz rezerwacji: POST /rezerwacje z polami id_sprzetu, data_pocz (yyyy-MM-dd), czas_rez (1–30)
   oraz tokenem CSRF. Walidacja w przeglądarce (app.js) nie zastępuje walidacji na serwerze (FR-07).
 */-->
+<!DOCTYPE html>
 <html lang="pl" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Sprzęt do wypożyczenia')}">
+<head th:replace="~{fragments/layout :: head(${tytul ?: 'Sprzęt do wypożyczenia'})}">
   <meta charset="UTF-8">
   <title>Sprzęt do wypożyczenia – System wypożyczeń sprzętu MUP</title>
   <link rel="stylesheet" href="../static/css/style.css">
@@ -34,70 +34,99 @@
 <main class="tresc">
   <div th:replace="~{fragments/layout :: komunikaty}"></div>
 
-  <h1>Sprzęt do wypożyczenia</h1>
+  <h1 th:text="${tytul ?: 'Sprzęt do wypożyczenia'}">Sprzęt do wypożyczenia</h1>
 
-  <!-- formularz filtra; pole wyboru stoi nad kolumną "Typ" (FR-04) -->
-  <form id="filtr-typu" method="get" th:action="@{/}" action="sprzet.html"></form>
+  <!-- formularz filtra; pole wyboru stoi nad kolumną "Typ" -->
+  <form id="filtr-typu" method="get" th:action="@{/sprzet}" action="sprzet.html"></form>
 
   <div class="tabela-ramka">
     <table class="tabela">
       <thead>
-        <tr class="wiersz-filtra">
-          <th colspan="3"></th>
-          <th>
-            <label class="ukryte" for="typ">Typ sprzętu</label>
-            <select id="typ" name="typ" form="filtr-typu" data-auto-submit>
-              <option value="" th:selected="${wybranyTyp == null}">Typ: Wszystkie</option>
-              <option th:each="t : ${typy}" th:value="${t.id}" th:text="${t.nazwa}"
-                      th:selected="${t.id == wybranyTyp}">Laptop</option>
-              <option th:remove="all">Projektor</option>
-            </select>
-            <noscript><button type="submit" form="filtr-typu" class="przycisk przycisk-drugi">Filtruj</button></noscript>
-          </th>
-          <th></th>
-        </tr>
-        <tr>
-          <th class="kol-id">ID</th>
-          <th>Nazwa</th>
-          <th>Model</th>
-          <th>Typ</th>
-          <th class="kol-akcja">Akcja</th>
-        </tr>
+      <tr class="wiersz-filtra">
+        <th colspan="3"></th>
+        <th>
+          <label class="ukryte" for="typ">Typ sprzętu</label>
+          <select id="typ" name="typSprzetu" form="filtr-typu" data-auto-submit>
+            <option value="" th:selected="${wybranyTyp == null}">Typ: Wszystkie</option>
+            <option th:each="t : ${typySprzetu}" th:value="${t.id}" th:text="${t.nazwa}"
+                    th:selected="${t.id == wybranyTyp}">Laptop</option>
+            <option th:remove="all">Projektor</option>
+          </select>
+          <noscript><button type="submit" form="filtr-typu" class="przycisk przycisk-drugi">Filtruj</button></noscript>
+        </th>
+        <th></th>
+      </tr>
+      <tr>
+        <th class="kol-id">ID</th>
+        <th>Nazwa</th>
+        <th>Model</th>
+        <th>Typ</th>
+        <th class="kol-akcja">Akcja</th>
+      </tr>
       </thead>
       <tbody>
-        <tr th:each="s : ${sprzety}">
-          <td th:text="${s.id}">1</td>
-          <td th:text="${s.nazwa}">Laptop Dell</td>
-          <td th:text="${s.model}">Latitude 5440</td>
-          <td th:text="${s.typ}">Laptop</td>
-          <td>
-            <button type="button" class="przycisk przycisk-glowny pelna js-rezerwuj"
-                    th:if="${s.dostepny and !widokIT}"
-                    th:data-id="${s.id}" th:data-nazwa="${s.nazwa + ' (' + s.model + ')'}"
-                    data-id="3" data-nazwa="Laptop HP (ProBook 450)">Zarezerwuj</button>
-            <span class="znacznik dostepny" th:if="${s.dostepny and widokIT}" hidden th:hidden="${false}">dostępny</span>
-            <button type="button" class="przycisk pelna" disabled th:if="${!s.dostepny}"
-                    hidden th:hidden="${false}">Niedostępny</button>
-          </td>
-        </tr>
-        <tr th:remove="all">
-          <td>2</td><td>Laptop Lenovo</td><td>ThinkPad E14</td><td>Laptop</td>
-          <td><button type="button" class="przycisk pelna" disabled>Niedostępny</button></td>
-        </tr>
-        <tr th:remove="all">
-          <td>5</td><td>Projektor BenQ</td><td>MW560</td><td>Projektor</td>
-          <td><button type="button" class="przycisk przycisk-glowny pelna js-rezerwuj"
-                      data-id="5" data-nazwa="Projektor BenQ (MW560)">Zarezerwuj</button></td>
-        </tr>
-        <tr th:if="${#lists.isEmpty(sprzety)}" hidden th:hidden="${false}">
-          <td colspan="5" class="pusto">Brak sprzętu wybranego typu.</td>
-        </tr>
+      <tr th:each="s : ${sprzetList}">
+        <td th:text="${s.id}">1</td>
+        <td th:text="${s.nazwa}">Laptop Dell</td>
+        <td th:text="${s.model}">Latitude 5440</td>
+        <td th:text="${s.typSprzetu != null ? s.typSprzetu.nazwa : '-'}">Laptop</td>
+        <td>
+          <button type="button" class="przycisk przycisk-glowny pelna js-rezerwuj"
+                  th:if="${!(widokIT ?: false)}"
+                  th:data-id="${s.id}" th:data-nazwa="${s.nazwa + ' (' + s.model + ')'}"
+                  data-id="3" data-nazwa="Laptop HP (ProBook 450)">Zarezerwuj</button>
+          <span class="znacznik dostepny" th:if="${widokIT ?: false}">w katalogu</span>
+        </td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(sprzetList)}">
+        <td colspan="5" class="pusto">Brak sprzętu wybranego typu.</td>
+      </tr>
       </tbody>
     </table>
   </div>
 
-  <!-- formularz rezerwacji (UC-03) – pokazywany po kliknięciu "Zarezerwuj" -->
-  <section id="panel-rezerwacji" class="karta panel-rezerwacji" th:unless="${widokIT}" hidden>
+  <!-- Panel administratora: dodawanie typu sprzętu oraz egzemplarza sprzętu -->
+  <section class="karta" th:if="${widokIT ?: false}">
+    <h2>Dodaj typ sprzętu</h2>
+    <form method="post" th:action="@{/admin/sprzet/typy}">
+      <div class="pola">
+        <div class="pole">
+          <label for="nazwa_typu">Nazwa typu</label>
+          <input type="text" id="nazwa_typu" name="nazwa" placeholder="np. Laptop" required>
+        </div>
+      </div>
+      <div class="akcje">
+        <button type="submit" class="przycisk przycisk-drugi">Dodaj typ</button>
+      </div>
+    </form>
+
+    <h2>Dodaj sprzęt</h2>
+    <form method="post" th:action="@{/admin/sprzet}">
+      <div class="pola">
+        <div class="pole">
+          <label for="nazwa_sprzetu">Nazwa</label>
+          <input type="text" id="nazwa_sprzetu" name="nazwa" placeholder="np. Dell" required>
+        </div>
+        <div class="pole">
+          <label for="model_sprzetu">Model</label>
+          <input type="text" id="model_sprzetu" name="modelSprzetu" placeholder="np. Latitude 5540" required>
+        </div>
+        <div class="pole">
+          <label for="id_typu">Typ sprzętu</label>
+          <select id="id_typu" name="idTypu" required>
+            <option value="" disabled selected>Wybierz typ</option>
+            <option th:each="t : ${typySprzetu}" th:value="${t.id}" th:text="${t.nazwa}"></option>
+          </select>
+        </div>
+      </div>
+      <div class="akcje">
+        <button type="submit" class="przycisk przycisk-glowny">Dodaj sprzęt</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- formularz rezerwacji – pokazywany po kliknięciu "Zarezerwuj" -->
+  <section id="panel-rezerwacji" class="karta panel-rezerwacji" th:unless="${widokIT ?: false}" hidden>
     <h2>Rezerwacja: <span id="rez-nazwa">Laptop HP (ProBook 450)</span></h2>
     <form id="form-rezerwacji" method="post" th:action="@{/rezerwacje}" action="rezerwacje.html" novalidate>
       <input type="hidden" name="id_sprzetu" id="rez-id">
