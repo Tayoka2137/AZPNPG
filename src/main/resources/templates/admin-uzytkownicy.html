@@ -1,291 +1,233 @@
 <!DOCTYPE html>
-<html lang="pl">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Panel CRUD – Użytkownicy</title>
-    <style>
-        :root {
-            --bg: #0f172a;
-            --panel: #1e293b;
-            --border: #334155;
-            --text: #e2e8f0;
-            --muted: #94a3b8;
-            --accent: #38bdf8;
-            --danger: #ef4444;
-            --ok: #22c55e;
-        }
-        * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            font-family: system-ui, -apple-system, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            padding: 24px;
-        }
-        .wrap { max-width: 1080px; margin: 0 auto; }
-        h1 { margin: 0 0 16px; font-size: 1.5rem; }
-        .toolbar, .card {
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 16px;
-            margin-bottom: 16px;
-        }
-        .toolbar {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-            align-items: center;
-        }
-        input, select, button {
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            padding: 9px 12px;
-            font-size: 0.95rem;
-            background: #0f172a;
-            color: var(--text);
-        }
-        input:focus, select:focus { outline: 2px solid var(--accent); border-color: transparent; }
-        button { cursor: pointer; font-weight: 600; }
-        button.primary { background: var(--accent); color: #0f172a; border: none; }
-        button.danger { background: var(--danger); color: #fff; border: none; }
-        button.ghost { background: transparent; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td {
-            padding: 10px 12px;
-            border-bottom: 1px solid var(--border);
-            text-align: left;
-        }
-        th { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; }
-        .actions { display: flex; gap: 8px; }
-        .badge {
-            display: inline-block;
-            padding: 2px 8px;
-            border-radius: 999px;
-            font-size: 0.8rem;
-            border: 1px solid var(--border);
-        }
-        .msg { min-height: 22px; margin-bottom: 12px; font-size: 0.95rem; }
-        .msg.ok { color: var(--ok); }
-        .msg.err { color: var(--danger); }
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-            gap: 12px;
-        }
-        label { display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; color: var(--muted); }
-        .form-actions { margin-top: 14px; display: flex; gap: 10px; }
-        dialog {
-            background: var(--panel);
-            color: var(--text);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 20px;
-            width: min(560px, 94vw);
-        }
-        dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
-    </style>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Użytkownicy')}">
+    <meta charset="UTF-8">
+    <title>Użytkownicy – System wypożyczeń sprzętu MUP</title>
 </head>
 <body>
-<div class="wrap">
+
+<header th:replace="~{fragments/layout :: naglowek}"></header>
+
+<main class="tresc">
     <h1>Zarządzanie użytkownikami</h1>
 
-    <div id="statusMsg" class="msg"></div>
+    <div th:replace="~{fragments/layout :: komunikaty}"></div>
+    <div id="jsKomunikat" class="komunikat" role="status" hidden></div>
 
-    <div class="toolbar">
-        <input id="searchInput" type="search" placeholder="Szukaj po loginie lub nazwie..." />
-        <select id="roleFilter">
-            <option value="">Wszystkie role</option>
-            <option value="1">ADMIN</option>
-            <option value="2">USER</option>
-        </select>
-        <button class="primary" id="openCreateBtn">+ Nowy użytkownik</button>
-        <button class="ghost" id="refreshBtn">Odśwież</button>
-    </div>
-
-    <div class="card">
-        <table>
-            <thead>
-            <tr>
-                <th>ID</th>
-                <th>Login</th>
-                <th>Nazwa</th>
-                <th>Rola</th>
-                <th>Akcje</th>
-            </tr>
-            </thead>
-            <tbody id="usersTbody">
-            <tr><td colspan="5">Ładowanie...</td></tr>
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<dialog id="userDialog">
-    <form id="userForm" method="dialog">
-        <h2 id="dialogTitle" style="margin-top:0">Nowy użytkownik</h2>
-        <input type="hidden" id="userId" />
-
-        <div class="grid">
-            <label>
-                Login
-                <input id="login" name="login" required maxlength="50" />
-            </label>
-            <label>
-                Nazwa (imię i nazwisko)
-                <input id="nazwa" name="nazwa" required maxlength="100" />
-            </label>
-            <label>
-                Rola
-                <select id="idRoli" name="idRoli" required>
+    <section class="karta" style="margin-bottom: 1.25rem;">
+        <div class="pola" style="margin-bottom: 0;">
+            <div class="pole">
+                <label for="szukaj">Szukaj (login / nazwa)</label>
+                <input id="szukaj" type="text" placeholder="np. jkowalski">
+            </div>
+            <div class="pole">
+                <label for="filtrRoli">Rola</label>
+                <select id="filtrRoli">
+                    <option value="">Wszystkie</option>
                     <option value="1">ADMIN</option>
                     <option value="2">USER</option>
                 </select>
-            </label>
-            <label>
-                Hasło <span id="passwordHint">(wymagane)</span>
-                <input id="haslo" name="haslo" type="password" minlength="8" autocomplete="new-password" />
-            </label>
+            </div>
+            <div class="akcje">
+                <button type="button" id="btnNowy" class="przycisk przycisk-glowny">+ Nowy użytkownik</button>
+                <button type="button" id="btnOdswiez" class="przycisk przycisk-drugi">Odśwież</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="tabela-ramka">
+        <table class="tabela">
+            <thead>
+            <tr>
+                <th class="kol-id">ID</th>
+                <th>Login</th>
+                <th>Nazwa</th>
+                <th>Rola</th>
+                <th class="kol-akcja">Akcje</th>
+            </tr>
+            </thead>
+            <tbody id="tabelaUzytkownikow">
+            <tr><td colspan="5" class="pusto">Ładowanie...</td></tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+<dialog id="modalUzytkownik" style="border: 1px solid var(--ramka); border-radius: 4px; padding: 1.5rem; width: min(560px, 94vw); background: #fff; color: var(--tekst);">
+    <form id="formUzytkownik" method="dialog">
+        <h2 id="tytulModalu">Nowy użytkownik</h2>
+        <input type="hidden" id="userId">
+
+        <div class="pola">
+            <div class="pole">
+                <label for="login">Login</label>
+                <input id="login" name="login" type="text" required maxlength="50">
+            </div>
+            <div class="pole">
+                <label for="nazwa">Nazwa</label>
+                <input id="nazwa" name="nazwa" type="text" required maxlength="100">
+            </div>
+            <div class="pole">
+                <label for="idRoli">Rola</label>
+                <select id="idRoli" name="idRoli" required>
+                    <option value="2">ADMIN</option>
+                    <option value="1">USER</option>
+                </select>
+            </div>
+            <div class="pole">
+                <label for="haslo">Hasło <span id="hasloDopisek">(wymagane)</span></label>
+                <input id="haslo" name="haslo" type="password" minlength="8" autocomplete="new-password">
+            </div>
         </div>
 
-        <div class="form-actions">
-            <button type="submit" class="primary">Zapisz</button>
-            <button type="button" class="ghost" id="cancelBtn">Anuluj</button>
+        <div class="akcje">
+            <button type="submit" class="przycisk przycisk-glowny">Zapisz</button>
+            <button type="button" id="btnAnuluj" class="przycisk przycisk-drugi">Anuluj</button>
         </div>
     </form>
 </dialog>
 
 <script>
     const API_BASE = '/api/admin/uzytkownicy';
-    const ROLE_NAMES = { 1: 'ADMIN', 2: 'USER' };
+    const ROLE_MAP = { 2: 'ADMIN', 1: 'USER' };
 
-    let users = [];
+    let uzytkownicy = [];
 
-    const tbody = document.getElementById('usersTbody');
-    const searchInput = document.getElementById('searchInput');
-    const roleFilter = document.getElementById('roleFilter');
-    const statusMsg = document.getElementById('statusMsg');
-    const dialog = document.getElementById('userDialog');
-    const form = document.getElementById('userForm');
+    const tbody = document.getElementById('tabelaUzytkownikow');
+    const szukajInput = document.getElementById('szukaj');
+    const filtrRoli = document.getElementById('filtrRoli');
+    const jsKomunikat = document.getElementById('jsKomunikat');
+    const modal = document.getElementById('modalUzytkownik');
+    const form = document.getElementById('formUzytkownik');
 
-    function getCsrfHeaders() {
+    function csrfHeaders() {
         const token = document.querySelector('meta[name="_csrf"]')?.content;
         const header = document.querySelector('meta[name="_csrf_header"]')?.content || 'X-XSRF-TOKEN';
         return token ? { [header]: token } : {};
     }
 
-    function setMessage(text, type = '') {
-        statusMsg.textContent = text;
-        statusMsg.className = `msg ${type}`.trim();
+    function pokazKomunikat(tekst, typ = '') {
+        if (!tekst) {
+            jsKomunikat.hidden = true;
+            jsKomunikat.textContent = '';
+            jsKomunikat.className = 'komunikat';
+            return;
+        }
+        jsKomunikat.textContent = tekst;
+        jsKomunikat.className = typ ? `komunikat ${typ}` : 'komunikat';
+        jsKomunikat.hidden = false;
     }
 
-    function escapeHtml(value) {
-        return String(value ?? '')
+    function esc(val) {
+        return String(val ?? '')
             .replaceAll('&', '&amp;')
             .replaceAll('<', '&lt;')
             .replaceAll('>', '&gt;')
             .replaceAll('"', '&quot;');
     }
 
-    async function apiRequest(url, options = {}) {
+    async function api(url, opts = {}) {
         const res = await fetch(url, {
             credentials: 'same-origin',
             headers: {
                 'Content-Type': 'application/json',
-                ...getCsrfHeaders(),
-                ...(options.headers || {})
+                ...csrfHeaders(),
+                ...(opts.headers || {})
             },
-            ...options
+            ...opts
         });
 
         if (!res.ok) {
-            let details = `HTTP ${res.status}`;
+            let msg = `HTTP ${res.status}`;
             try {
-                const data = await res.json();
-                details = data.message || data.error || details;
+                const err = await res.json();
+                msg = err.message || err.error || msg;
             } catch (_) {}
-            throw new Error(details);
+            throw new Error(msg);
         }
-
         if (res.status === 204) return null;
         return res.json();
     }
 
-    function renderUsers() {
-        const q = searchInput.value.trim().toLowerCase();
-        const role = roleFilter.value;
+    function renderuj() {
+        const q = szukajInput.value.trim().toLowerCase();
+        const rola = filtrRoli.value;
 
-        const filtered = users.filter(u => {
-            const matchesRole = !role || String(u.idRoli) === role;
-            const matchesQuery = !q
+        const lista = uzytkownicy.filter(u => {
+            const idRoli = u.idRoli ?? u.rolaId;
+            const okRola = !rola || String(idRoli) === rola;
+            const okTekst = !q
                 || String(u.login || '').toLowerCase().includes(q)
                 || String(u.nazwa || '').toLowerCase().includes(q);
-            return matchesRole && matchesQuery;
+            return okRola && okTekst;
         });
 
-        if (!filtered.length) {
-            tbody.innerHTML = '<tr><td colspan="5">Brak użytkowników spełniających kryteria.</td></tr>';
+        if (!lista.length) {
+            tbody.innerHTML = '<tr><td colspan="5" class="pusto">Brak użytkowników.</td></tr>';
             return;
         }
 
-        tbody.innerHTML = filtered.map(u => `
+        tbody.innerHTML = lista.map(u => {
+            const id = u.id ?? u.idUser;
+            const idRoli = u.idRoli ?? u.rolaId;
+            const nazwaRoli = u.nazwaRoli || ROLE_MAP[idRoli] || idRoli || '';
+            return `
         <tr>
-          <td>${escapeHtml(u.idUser)}</td>
-          <td>${escapeHtml(u.login)}</td>
-          <td>${escapeHtml(u.nazwa)}</td>
-          <td><span class="badge">${escapeHtml(ROLE_NAMES[u.idRoli] || u.nazwaRoli || u.idRoli)}</span></td>
-          <td class="actions">
-            <button type="button" class="ghost" onclick="editUser(${u.idUser})">Edytuj</button>
-            <button type="button" class="danger" onclick="deleteUser(${u.idUser}, '${escapeHtml(u.login)}')">Usuń</button>
+          <td>${esc(id)}</td>
+          <td>${esc(u.login)}</td>
+          <td>${esc(u.nazwa)}</td>
+          <td><span class="status status-aktywna">${esc(nazwaRoli)}</span></td>
+          <td>
+            <button type="button" class="przycisk przycisk-drugi" onclick="edytuj(${id})">Edytuj</button>
+            <button type="button" class="przycisk" style="background: var(--czerwony-tlo); color: var(--czerwony); border-color: var(--czerwony);" onclick="usun(${id}, '${esc(u.login)}')">Usuń</button>
           </td>
         </tr>
-      `).join('');
+      `;
+        }).join('');
     }
 
-    async function loadUsers() {
+    async function pobierz() {
         try {
-            users = await apiRequest(API_BASE);
-            renderUsers();
-            setMessage('');
-        } catch (err) {
-            tbody.innerHTML = '<tr><td colspan="5">Nie udało się pobrać listy.</td></tr>';
-            setMessage(`Błąd pobierania: ${err.message}`, 'err');
+            uzytkownicy = await api(API_BASE);
+            renderuj();
+            pokazKomunikat('');
+        } catch (e) {
+            tbody.innerHTML = '<tr><td colspan="5" class="pusto">Nie udało się pobrać listy.</td></tr>';
+            pokazKomunikat(`Błąd pobierania: ${e.message}`, 'blad');
         }
     }
 
-    function openCreateModal() {
+    function otworzNowy() {
         form.reset();
         document.getElementById('userId').value = '';
-        document.getElementById('dialogTitle').textContent = 'Nowy użytkownik';
-        document.getElementById('passwordHint').textContent = '(wymagane)';
+        document.getElementById('tytulModalu').textContent = 'Nowy użytkownik';
+        document.getElementById('hasloDopisek').textContent = '(wymagane)';
         document.getElementById('haslo').required = true;
-        dialog.showModal();
+        modal.showModal();
     }
 
-    window.editUser = function (id) {
-        const user = users.find(u => Number(u.idUser) === Number(id));
-        if (!user) return;
-
-        document.getElementById('userId').value = user.idUser;
-        document.getElementById('login').value = user.login;
-        document.getElementById('nazwa').value = user.nazwa;
-        document.getElementById('idRoli').value = String(user.idRoli);
+    window.edytuj = function (id) {
+        const u = uzytkownicy.find(x => Number(x.id ?? x.idUser) === Number(id));
+        if (!u) return;
+        document.getElementById('userId').value = u.id ?? u.idUser;
+        document.getElementById('login').value = u.login ?? '';
+        document.getElementById('nazwa').value = u.nazwa ?? '';
+        document.getElementById('idRoli').value = String(u.idRoli ?? u.rolaId ?? '');
         document.getElementById('haslo').value = '';
         document.getElementById('haslo').required = false;
-        document.getElementById('passwordHint').textContent = '(opcjonalnie – zostaw puste, by nie zmieniać)';
-        document.getElementById('dialogTitle').textContent = `Edycja użytkownika #${user.idUser}`;
-        dialog.showModal();
+        document.getElementById('hasloDopisek').textContent = '(opcjonalnie)';
+        document.getElementById('tytulModalu').textContent = `Edycja użytkownika #${id}`;
+        modal.showModal();
     };
 
-    window.deleteUser = async function (id, login) {
+    window.usun = async function (id, login) {
         if (!confirm(`Usunąć użytkownika "${login}"?`)) return;
         try {
-            await apiRequest(`${API_BASE}/${id}`, { method: 'DELETE' });
-            setMessage(`Usunięto użytkownika ${login}.`, 'ok');
-            await loadUsers();
-        } catch (err) {
-            setMessage(`Błąd usuwania: ${err.message}`, 'err');
+            await api(`${API_BASE}/${id}`, { method: 'DELETE' });
+            pokazKomunikat(`Usunięto użytkownika ${login}.`, 'sukces');
+            await pobierz();
+        } catch (e) {
+            pokazKomunikat(`Błąd usuwania: ${e.message}`, 'blad');
         }
     };
 
@@ -297,32 +239,31 @@
             nazwa: document.getElementById('nazwa').value.trim(),
             idRoli: Number(document.getElementById('idRoli').value)
         };
-
-        const password = document.getElementById('haslo').value;
-        if (password) payload.haslo = password;
+        const haslo = document.getElementById('haslo').value;
+        if (haslo) payload.haslo = haslo;
 
         try {
             if (id) {
-                await apiRequest(`${API_BASE}/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
-                setMessage('Zapisano zmiany użytkownika.', 'ok');
+                await api(`${API_BASE}/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+                pokazKomunikat('Zapisano zmiany.', 'sukces');
             } else {
-                await apiRequest(API_BASE, { method: 'POST', body: JSON.stringify(payload) });
-                setMessage('Dodano nowego użytkownika.', 'ok');
+                await api(API_BASE, { method: 'POST', body: JSON.stringify(payload) });
+                pokazKomunikat('Dodano użytkownika.', 'sukces');
             }
-            dialog.close();
-            await loadUsers();
-        } catch (err) {
-            setMessage(`Błąd zapisu: ${err.message}`, 'err');
+            modal.close();
+            await pobierz();
+        } catch (e) {
+            pokazKomunikat(`Błąd zapisu: ${e.message}`, 'blad');
         }
     });
 
-    document.getElementById('openCreateBtn').addEventListener('click', openCreateModal);
-    document.getElementById('cancelBtn').addEventListener('click', () => dialog.close());
-    document.getElementById('refreshBtn').addEventListener('click', loadUsers);
-    searchInput.addEventListener('input', renderUsers);
-    roleFilter.addEventListener('change', renderUsers);
+    document.getElementById('btnNowy').addEventListener('click', otworzNowy);
+    document.getElementById('btnAnuluj').addEventListener('click', () => modal.close());
+    document.getElementById('btnOdswiez').addEventListener('click', pobierz);
+    szukajInput.addEventListener('input', renderuj);
+    filtrRoli.addEventListener('change', renderuj);
 
-    loadUsers();
+    pobierz();
 </script>
 </body>
 </html>

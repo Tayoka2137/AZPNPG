@@ -8,4 +8,6 @@ import java.util.Optional;
 public interface UzytkownikRepository extends JpaRepository<Uzytkownik, Integer> {
     Optional<Uzytkownik> findByLogin(String login);
     public boolean existsByLoginIgnoreCase(String nazwa);
+
+    boolean existsByLogin(String login);
 }
