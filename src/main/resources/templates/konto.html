@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${tytul} ?: 'Moje konto')}">
+    <meta charset="UTF-8">
+    <title>Moje konto – System wypożyczeń sprzętu MUP</title>
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: naglowek}"></header>
+
+<main class="tresc">
+    <h1>Moje konto</h1>
+
+    <div th:replace="~{fragments/layout :: komunikaty}"></div>
+
+    <section class="karta">
+        <h2>Dane konta i zmiana hasła</h2>
+
+        <form th:action="@{/konto}" method="post">
+            <input type="hidden" th:if="${_csrf != null}"
+                   th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+
+            <div class="pola">
+                <div class="pole">
+                    <label for="login">Login</label>
+                    <input id="login" type="text" name="login" th:value="${login}" required maxlength="50" autocomplete="username">
+                </div>
+
+                <div class="pole">
+                    <label for="nazwa">Wyświetlana nazwa</label>
+                    <input id="nazwa" type="text" name="nazwa" th:value="${nazwa}" required maxlength="100" autocomplete="name">
+                </div>
+            </div>
+
+            <div class="pola">
+                <div class="pole">
+                    <label for="obecneHaslo">Obecne hasło (wymagane)</label>
+                    <input id="obecneHaslo" type="password" name="obecneHaslo" required autocomplete="current-password">
+                </div>
+            </div>
+
+            <div class="pola">
+                <div class="pole">
+                    <label for="noweHaslo">Nowe hasło (opcjonalnie)</label>
+                    <input id="noweHaslo" type="password" name="noweHaslo" minlength="8" maxlength="128" autocomplete="new-password">
+                </div>
+            </div>
+
+            <div class="akcje">
+                <button type="submit" class="przycisk przycisk-glowny">Zapisz zmiany</button>
+                <a th:href="@{/rezerwacje}" class="przycisk przycisk-drugi">Wróć do rezerwacji</a>
+            </div>
+        </form>
+    </section>
+</main>
+
+</body>
+</html>

@@ -10,6 +10,8 @@
 <html lang="pl" xmlns:th="http://www.thymeleaf.org">
 
 <head th:fragment="head(tytul)">
+  <meta name="_csrf" th:content="${_csrf.token}">
+  <meta name="_csrf_header" th:content="${_csrf.headerName}">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${tytul} + ' – System wypożyczeń sprzętu MUP'">System wypożyczeń sprzętu MUP</title>
@@ -26,6 +28,8 @@
           th:text="${widokIT} ? ${nazwaUzytkownika} + ' (pracownik IT)' : ${nazwaUzytkownika}">Jan Kowalski</span>
     <a th:href="@{/sprzet}" href="../sprzet.html">Sprzęt</a>
     <a th:href="${widokIT} ? @{/admin/rezerwacje} : @{/rezerwacje}" href="../rezerwacje.html">Rezerwacje</a>
+    <a th:if="${widokIT}" th:href="@{/admin/uzytkownicy}" href="../admin/uzytkownicy.html">Użytkownicy</a>
+    <a th:if="${nazwaUzytkownika != null}" th:href="@{/konto}" href="konto.html">Moje konto</a>
     <form class="wyloguj" method="post" th:action="@{/logout}" action="#">
       <button type="submit" class="link">Wyloguj</button>
     </form>
