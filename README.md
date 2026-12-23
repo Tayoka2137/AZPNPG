@@ -55,19 +55,15 @@ Przedstaw tutaj szerszy opis projektu. Możesz opisać motywację do jego stworz
 
 Zanim uruchomisz projekt lokalnie, upewnij się, że posiadasz zainstalowane poniższe narzędzia:
 
-1. **JDK 27** (lub nowszy) – [Pobierz OpenJDK](https://adoptium.net/)
-2. **MySQL Server** (wersja 8.0+) – [Pobierz MySQL](https://dev.mysql.com/downloads/installer/)
-3. **Maven**
-4. **IDE** IntelliJ Idea
-5. **Docker / Docker Desktop**
+**Docker / Docker Desktop**
 ---
 
 ## 🚀 Konfiguracja i uruchomienie
 
 ### 1. Klonowanie repozytorium
 ```bash
-git clone https://github.com/twój-login/nazwa-projektu.git
-cd nazwa-projektu
+git clone https://github.com/Tayoka2137/AZPNPG.git
+cd AZPNPG
 ```
 
 ### 2. Konfiguracja bazy danych MySQL
@@ -93,17 +89,15 @@ SPRING_DATASOURCE_PASSWORD= HASŁO UŻYTKOWNIKA BAZY DANYCH
 
 Z poziomu katalogu głównego projektu wykonaj polecenie:
 
-**Linux / macOS / Windows:**
+**Linux / macOS:**
 ```bash
-docker compose up -d
+chmod +x start-linux.sh
+./start-linux.sh
 ```
-
-Lub przy starszej wersji Dockera
-
+**Windows:**
 ```bash
-docker-compose up -d
+powershell -ExecutionPolicy Bypass -File .\start-windows.ps1
 ```
-
 
 Po pomyślnym uruchomieniu aplikacja będzie dostępna pod adresem:
 👉 `http://localhost:8080`
