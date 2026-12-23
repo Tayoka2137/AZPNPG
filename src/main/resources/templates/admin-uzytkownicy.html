@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Panel CRUD – Użytkownicy</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --panel: #1e293b;
+            --border: #334155;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --danger: #ef4444;
+            --ok: #22c55e;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding: 24px;
+        }
+        .wrap { max-width: 1080px; margin: 0 auto; }
+        h1 { margin: 0 0 16px; font-size: 1.5rem; }
+        .toolbar, .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        .toolbar {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        input, select, button {
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            padding: 9px 12px;
+            font-size: 0.95rem;
+            background: #0f172a;
+            color: var(--text);
+        }
+        input:focus, select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+        button { cursor: pointer; font-weight: 600; }
+        button.primary { background: var(--accent); color: #0f172a; border: none; }
+        button.danger { background: var(--danger); color: #fff; border: none; }
+        button.ghost { background: transparent; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+        }
+        th { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; }
+        .actions { display: flex; gap: 8px; }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            border: 1px solid var(--border);
+        }
+        .msg { min-height: 22px; margin-bottom: 12px; font-size: 0.95rem; }
+        .msg.ok { color: var(--ok); }
+        .msg.err { color: var(--danger); }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+        }
+        label { display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; color: var(--muted); }
+        .form-actions { margin-top: 14px; display: flex; gap: 10px; }
+        dialog {
+            background: var(--panel);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            width: min(560px, 94vw);
+        }
+        dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <h1>Zarządzanie użytkownikami</h1>
+
+    <div id="statusMsg" class="msg"></div>
+
+    <div class="toolbar">
+        <input id="searchInput" type="search" placeholder="Szukaj po loginie lub nazwie..." />
+        <select id="roleFilter">
+            <option value="">Wszystkie role</option>
+            <option value="1">ADMIN</option>
+            <option value="2">USER</option>
+        </select>
+        <button class="primary" id="openCreateBtn">+ Nowy użytkownik</button>
+        <button class="ghost" id="refreshBtn">Odśwież</button>
+    </div>
+
+    <div class="card">
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Login</th>
+                <th>Nazwa</th>
+                <th>Rola</th>
+                <th>Akcje</th>
+            </tr>
+            </thead>
+            <tbody id="usersTbody">
+            <tr><td colspan="5">Ładowanie...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<dialog id="userDialog">
+    <form id="userForm" method="dialog">
+        <h2 id="dialogTitle" style="margin-top:0">Nowy użytkownik</h2>
+        <input type="hidden" id="userId" />
+
+        <div class="grid">
+            <label>
+                Login
+                <input id="login" name="login" required maxlength="50" />
+            </label>
+            <label>
+                Nazwa (imię i nazwisko)
+                <input id="nazwa" name="nazwa" required maxlength="100" />
+            </label>
+            <label>
+                Rola
+                <select id="idRoli" name="idRoli" required>
+                    <option value="1">ADMIN</option>
+                    <option value="2">USER</option>
+                </select>
+            </label>
+            <label>
+                Hasło <span id="passwordHint">(wymagane)</span>
+                <input id="haslo" name="haslo" type="password" minlength="8" autocomplete="new-password" />
+            </label>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="primary">Zapisz</button>
+            <button type="button" class="ghost" id="cancelBtn">Anuluj</button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+    const API_BASE = '/api/admin/uzytkownicy';
+    const ROLE_NAMES = { 1: 'ADMIN', 2: 'USER' };
+
+    let users = [];
+
+    const tbody = document.getElementById('usersTbody');
+    const searchInput = document.getElementById('searchInput');
+    const roleFilter = document.getElementById('roleFilter');
+    const statusMsg = document.getElementById('statusMsg');
+    const dialog = document.getElementById('userDialog');
+    const form = document.getElementById('userForm');
+
+    function getCsrfHeaders() {
+        const token = document.querySelector('meta[name="_csrf"]')?.content;
+        const header = document.querySelector('meta[name="_csrf_header"]')?.content || 'X-XSRF-TOKEN';
+        return token ? { [header]: token } : {};
+    }
+
+    function setMessage(text, type = '') {
+        statusMsg.textContent = text;
+        statusMsg.className = `msg ${type}`.trim();
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;');
+    }
+
+    async function apiRequest(url, options = {}) {
+        const res = await fetch(url, {
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                ...getCsrfHeaders(),
+                ...(options.headers || {})
+            },
+            ...options
+        });
+
+        if (!res.ok) {
+            let details = `HTTP ${res.status}`;
+            try {
+                const data = await res.json();
+                details = data.message || data.error || details;
+            } catch (_) {}
+            throw new Error(details);
+        }
+
+        if (res.status === 204) return null;
+        return res.json();
+    }
+
+    function renderUsers() {
+        const q = searchInput.value.trim().toLowerCase();
+        const role = roleFilter.value;
+
+        const filtered = users.filter(u => {
+            const matchesRole = !role || String(u.idRoli) === role;
+            const matchesQuery = !q
+                || String(u.login || '').toLowerCase().includes(q)
+                || String(u.nazwa || '').toLowerCase().includes(q);
+            return matchesRole && matchesQuery;
+        });
+
+        if (!filtered.length) {
+            tbody.innerHTML = '<tr><td colspan="5">Brak użytkowników spełniających kryteria.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = filtered.map(u => `
+        <tr>
+          <td>${escapeHtml(u.idUser)}</td>
+          <td>${escapeHtml(u.login)}</td>
+          <td>${escapeHtml(u.nazwa)}</td>
+          <td><span class="badge">${escapeHtml(ROLE_NAMES[u.idRoli] || u.nazwaRoli || u.idRoli)}</span></td>
+          <td class="actions">
+            <button type="button" class="ghost" onclick="editUser(${u.idUser})">Edytuj</button>
+            <button type="button" class="danger" onclick="deleteUser(${u.idUser}, '${escapeHtml(u.login)}')">Usuń</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadUsers() {
+        try {
+            users = await apiRequest(API_BASE);
+            renderUsers();
+            setMessage('');
+        } catch (err) {
+            tbody.innerHTML = '<tr><td colspan="5">Nie udało się pobrać listy.</td></tr>';
+            setMessage(`Błąd pobierania: ${err.message}`, 'err');
+        }
+    }
+
+    function openCreateModal() {
+        form.reset();
+        document.getElementById('userId').value = '';
+        document.getElementById('dialogTitle').textContent = 'Nowy użytkownik';
+        document.getElementById('passwordHint').textContent = '(wymagane)';
+        document.getElementById('haslo').required = true;
+        dialog.showModal();
+    }
+
+    window.editUser = function (id) {
+        const user = users.find(u => Number(u.idUser) === Number(id));
+        if (!user) return;
+
+        document.getElementById('userId').value = user.idUser;
+        document.getElementById('login').value = user.login;
+        document.getElementById('nazwa').value = user.nazwa;
+        document.getElementById('idRoli').value = String(user.idRoli);
+        document.getElementById('haslo').value = '';
+        document.getElementById('haslo').required = false;
+        document.getElementById('passwordHint').textContent = '(opcjonalnie – zostaw puste, by nie zmieniać)';
+        document.getElementById('dialogTitle').textContent = `Edycja użytkownika #${user.idUser}`;
+        dialog.showModal();
+    };
+
+    window.deleteUser = async function (id, login) {
+        if (!confirm(`Usunąć użytkownika "${login}"?`)) return;
+        try {
+            await apiRequest(`${API_BASE}/${id}`, { method: 'DELETE' });
+            setMessage(`Usunięto użytkownika ${login}.`, 'ok');
+            await loadUsers();
+        } catch (err) {
+            setMessage(`Błąd usuwania: ${err.message}`, 'err');
+        }
+    };
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('userId').value;
+        const payload = {
+            login: document.getElementById('login').value.trim(),
+            nazwa: document.getElementById('nazwa').value.trim(),
+            idRoli: Number(document.getElementById('idRoli').value)
+        };
+
+        const password = document.getElementById('haslo').value;
+        if (password) payload.haslo = password;
+
+        try {
+            if (id) {
+                await apiRequest(`${API_BASE}/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+                setMessage('Zapisano zmiany użytkownika.', 'ok');
+            } else {
+                await apiRequest(API_BASE, { method: 'POST', body: JSON.stringify(payload) });
+                setMessage('Dodano nowego użytkownika.', 'ok');
+            }
+            dialog.close();
+            await loadUsers();
+        } catch (err) {
+            setMessage(`Błąd zapisu: ${err.message}`, 'err');
+        }
+    });
+
+    document.getElementById('openCreateBtn').addEventListener('click', openCreateModal);
+    document.getElementById('cancelBtn').addEventListener('click', () => dialog.close());
+    document.getElementById('refreshBtn').addEventListener('click', loadUsers);
+    searchInput.addEventListener('input', renderUsers);
+    roleFilter.addEventListener('change', renderUsers);
+
+    loadUsers();
+</script>
+</body>
+</html>
