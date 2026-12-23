@@ -55,63 +55,48 @@ Przedstaw tutaj szerszy opis projektu. Możesz opisać motywację do jego stworz
 
 Zanim uruchomisz projekt lokalnie, upewnij się, że posiadasz zainstalowane poniższe narzędzia:
 
-1. **JDK 27** (lub nowszy) – [Pobierz OpenJDK](https://adoptium.net/)
-2. **MySQL Server** (wersja 8.0+) – [Pobierz MySQL](https://dev.mysql.com/downloads/installer/)
-3. **Maven**
-4. **IDE** IntelliJ Idea
-
+**Docker / Docker Desktop**
 ---
 
 ## 🚀 Konfiguracja i uruchomienie
 
 ### 1. Klonowanie repozytorium
 ```bash
-git clone https://github.com/twój-login/nazwa-projektu.git
-cd nazwa-projektu
+git clone https://github.com/Tayoka2137/AZPNPG.git
+cd AZPNPG
 ```
 
 ### 2. Konfiguracja bazy danych MySQL
-Utwórz nową bazę danych w MySQL (np. za pomocą MySQL Workbench, DBeaver lub terminala):
-
-```sql
-CREATE DATABASE nazwa_bazy_danych CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
+Baza danych tworzona jest automatycznie w środowisku Docker
 
 ### 3. Konfiguracja `application.properties` / `application.yml`
-Otwórz plik `src/main/resources/application.properties` i skonfiguruj połączenie z bazą danych:
+Utwórz plik `.env` i ustaw następujące zmienne:
 
 ```properties
-# Serwer
-server.port=8080
+# Baza Danych
+MARIADB_ROOT_PASSWORD= HASŁO ROOT
+MARIADB_DATABASE= NAZWA BAZY DANYCH
+MARIADB_USER= NAZWA UŻYTKOWNIKA BAZY DANYCH
+MARIADB_PASSWORD= HASŁO UŻYTKOWNIKA BAZY DANYCH
 
-# Konfiguracja MySQL
-spring.datasource.url=jdbc:mysql://localhost:3306/nazwa_bazy_danych?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-spring.datasource.username=TWÓJ_UŻYTKOWNIK_MYSQL
-spring.datasource.password=TWOJE_HASŁO_MYSQL
-spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+# Spring Boot
+SPRING_DATASOURCE_URL=jdbc:mariadb://mariadb:3306/NAZWA BAZY DANYCH
+SPRING_DATASOURCE_USERNAME= NAZWA UŻYTKOWNIKA BAZY DANYCH
+SPRING_DATASOURCE_PASSWORD= HASŁO UŻYTKOWNIKA BAZY DANYCH
 
-# JPA / Hibernate
-spring.jpa.hibernate.ddl-auto=update
-spring.jpa.show-sql=true
-spring.jpa.properties.hibernate.format_sql=true
-spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
-
-# Thymeleaf Cache (wyłączony dla celów deweloperskich)
-spring.thymeleaf.cache=false
 ```
-
 ### 4. Uruchomienie aplikacji
 
 Z poziomu katalogu głównego projektu wykonaj polecenie:
 
 **Linux / macOS:**
 ```bash
-./mvnw spring-boot:run
+chmod +x start-linux.sh
+./start-linux.sh
 ```
-
 **Windows:**
-```cmd
-mvnw.cmd spring-boot:run
+```bash
+powershell -ExecutionPolicy Bypass -File .\start-windows.ps1
 ```
 
 Po pomyślnym uruchomieniu aplikacja będzie dostępna pod adresem:

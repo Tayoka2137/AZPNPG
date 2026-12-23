@@ -28,5 +28,4 @@ public class Uzytkownik {
     @JoinColumn(name = "id_roli", nullable = false)
     private Rola idRoli;
 
-
 }

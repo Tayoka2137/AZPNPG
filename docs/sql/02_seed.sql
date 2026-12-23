@@ -11,10 +11,10 @@ INSERT INTO rola (id_roli, nazwa) VALUES
   (2, 'pracownik_it');
 
 INSERT INTO uzytkownik (id_user, login, haslo_hash, nazwa, id_roli) VALUES
-  (1, 'jkowalski',   '$2y$10$v9HsZt6aBzCTZ7pAlGBWpejssww25llBSt1E/V8SwmFjAvmnpIP/2', 'Jan Kowalski',      1),
-  (2, 'anowak',      '$2y$10$v9HsZt6aBzCTZ7pAlGBWpejssww25llBSt1E/V8SwmFjAvmnpIP/2', 'Anna Nowak',        1),
-  (3, 'twisniewski', '$2y$10$v9HsZt6aBzCTZ7pAlGBWpejssww25llBSt1E/V8SwmFjAvmnpIP/2', 'Tomasz Wiśniewski', 1),
-  (4, 'eserwis',     '$2y$10$v9HsZt6aBzCTZ7pAlGBWpejssww25llBSt1E/V8SwmFjAvmnpIP/2', 'Ewa Serwis',        2);
+  (1, 'jkowalski',   '$argon2id$v=19$m=16384,t=2,p=1$bEVkM25yZXlydW1NelRCSw$Gk/hsYMEQtQFY3BcEmu5Nv598r4Dzq8p2Yd/NpxL6u0', 'Jan Kowalski',      1),
+  (2, 'anowak',      '$argon2id$v=19$m=16384,t=2,p=1$bEVkM25yZXlydW1NelRCSw$Gk/hsYMEQtQFY3BcEmu5Nv598r4Dzq8p2Yd/NpxL6u0', 'Anna Nowak',        1),
+  (3, 'twisniewski', '$argon2id$v=19$m=16384,t=2,p=1$bEVkM25yZXlydW1NelRCSw$Gk/hsYMEQtQFY3BcEmu5Nv598r4Dzq8p2Yd/NpxL6u0', 'Tomasz Wiśniewski', 1),
+  (4, 'eserwis',     '$argon2id$v=19$m=16384,t=2,p=1$bEVkM25yZXlydW1NelRCSw$Gk/hsYMEQtQFY3BcEmu5Nv598r4Dzq8p2Yd/NpxL6u0', 'Ewa Serwis',        2);
 
 INSERT INTO typ_sprzetu (id_typu, nazwa) VALUES
   (1, 'Laptop'), (2, 'Projektor'), (3, 'Tablet'), (4, 'Kamera');

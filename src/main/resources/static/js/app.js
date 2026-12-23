@@ -7,7 +7,14 @@ document.addEventListener('DOMContentLoaded', function () {
   // FR-04: zmiana filtra typu od razu przeładowuje listę
   document.querySelectorAll('select[data-auto-submit]').forEach(function (pole) {
     pole.addEventListener('change', function () {
-      if (pole.form) { pole.form.submit(); }
+      var formId = pole.getAttribute('form');
+      var form = formId ? document.getElementById(formId) : pole.form;
+      if (!form) { return; }
+      if (typeof form.requestSubmit === 'function') {
+        form.requestSubmit();
+      } else {
+        form.submit();
+      }
     });
   });
 

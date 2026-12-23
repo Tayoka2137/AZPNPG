@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Użytkownicy')}">
+    <meta charset="UTF-8">
+    <title>Użytkownicy – System wypożyczeń sprzętu MUP</title>
+</head>
+<body>
+
+<header th:replace="~{fragments/layout :: naglowek}"></header>
+
+<main class="tresc">
+    <h1>Zarządzanie użytkownikami</h1>
+
+    <div th:replace="~{fragments/layout :: komunikaty}"></div>
+    <div id="jsKomunikat" class="komunikat" role="status" hidden></div>
+
+    <section class="karta" style="margin-bottom: 1.25rem;">
+        <div class="pola" style="margin-bottom: 0;">
+            <div class="pole">
+                <label for="szukaj">Szukaj (login / nazwa)</label>
+                <input id="szukaj" type="text" placeholder="np. jkowalski">
+            </div>
+            <div class="pole">
+                <label for="filtrRoli">Rola</label>
+                <select id="filtrRoli">
+                    <option value="">Wszystkie</option>
+                    <option value="1">ADMIN</option>
+                    <option value="2">USER</option>
+                </select>
+            </div>
+            <div class="akcje">
+                <button type="button" id="btnNowy" class="przycisk przycisk-glowny">+ Nowy użytkownik</button>
+                <button type="button" id="btnOdswiez" class="przycisk przycisk-drugi">Odśwież</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="tabela-ramka">
+        <table class="tabela">
+            <thead>
+            <tr>
+                <th class="kol-id">ID</th>
+                <th>Login</th>
+                <th>Nazwa</th>
+                <th>Rola</th>
+                <th class="kol-akcja">Akcje</th>
+            </tr>
+            </thead>
+            <tbody id="tabelaUzytkownikow">
+            <tr><td colspan="5" class="pusto">Ładowanie...</td></tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+
+<dialog id="modalUzytkownik" style="border: 1px solid var(--ramka); border-radius: 4px; padding: 1.5rem; width: min(560px, 94vw); background: #fff; color: var(--tekst);">
+    <form id="formUzytkownik" method="dialog">
+        <h2 id="tytulModalu">Nowy użytkownik</h2>
+        <input type="hidden" id="userId">
+
+        <div class="pola">
+            <div class="pole">
+                <label for="login">Login</label>
+                <input id="login" name="login" type="text" required maxlength="50">
+            </div>
+            <div class="pole">
+                <label for="nazwa">Nazwa</label>
+                <input id="nazwa" name="nazwa" type="text" required maxlength="100">
+            </div>
+            <div class="pole">
+                <label for="idRoli">Rola</label>
+                <select id="idRoli" name="idRoli" required>
+                    <option value="2">ADMIN</option>
+                    <option value="1">USER</option>
+                </select>
+            </div>
+            <div class="pole">
+                <label for="haslo">Hasło <span id="hasloDopisek">(wymagane)</span></label>
+                <input id="haslo" name="haslo" type="password" minlength="8" autocomplete="new-password">
+            </div>
+        </div>
+
+        <div class="akcje">
+            <button type="submit" class="przycisk przycisk-glowny">Zapisz</button>
+            <button type="button" id="btnAnuluj" class="przycisk przycisk-drugi">Anuluj</button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+    const API_BASE = '/api/admin/uzytkownicy';
+    const ROLE_MAP = { 2: 'ADMIN', 1: 'USER' };
+
+    let uzytkownicy = [];
+
+    const tbody = document.getElementById('tabelaUzytkownikow');
+    const szukajInput = document.getElementById('szukaj');
+    const filtrRoli = document.getElementById('filtrRoli');
+    const jsKomunikat = document.getElementById('jsKomunikat');
+    const modal = document.getElementById('modalUzytkownik');
+    const form = document.getElementById('formUzytkownik');
+
+    function csrfHeaders() {
+        const token = document.querySelector('meta[name="_csrf"]')?.content;
+        const header = document.querySelector('meta[name="_csrf_header"]')?.content || 'X-XSRF-TOKEN';
+        return token ? { [header]: token } : {};
+    }
+
+    function pokazKomunikat(tekst, typ = '') {
+        if (!tekst) {
+            jsKomunikat.hidden = true;
+            jsKomunikat.textContent = '';
+            jsKomunikat.className = 'komunikat';
+            return;
+        }
+        jsKomunikat.textContent = tekst;
+        jsKomunikat.className = typ ? `komunikat ${typ}` : 'komunikat';
+        jsKomunikat.hidden = false;
+    }
+
+    function esc(val) {
+        return String(val ?? '')
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;');
+    }
+
+    async function api(url, opts = {}) {
+        const res = await fetch(url, {
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                ...csrfHeaders(),
+                ...(opts.headers || {})
+            },
+            ...opts
+        });
+
+        if (!res.ok) {
+            let msg = `HTTP ${res.status}`;
+            try {
+                const err = await res.json();
+                msg = err.message || err.error || msg;
+            } catch (_) {}
+            throw new Error(msg);
+        }
+        if (res.status === 204) return null;
+        return res.json();
+    }
+
+    function renderuj() {
+        const q = szukajInput.value.trim().toLowerCase();
+        const rola = filtrRoli.value;
+
+        const lista = uzytkownicy.filter(u => {
+            const idRoli = u.idRoli ?? u.rolaId;
+            const okRola = !rola || String(idRoli) === rola;
+            const okTekst = !q
+                || String(u.login || '').toLowerCase().includes(q)
+                || String(u.nazwa || '').toLowerCase().includes(q);
+            return okRola && okTekst;
+        });
+
+        if (!lista.length) {
+            tbody.innerHTML = '<tr><td colspan="5" class="pusto">Brak użytkowników.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = lista.map(u => {
+            const id = u.id ?? u.idUser;
+            const idRoli = u.idRoli ?? u.rolaId;
+            const nazwaRoli = u.nazwaRoli || ROLE_MAP[idRoli] || idRoli || '';
+            return `
+        <tr>
+          <td>${esc(id)}</td>
+          <td>${esc(u.login)}</td>
+          <td>${esc(u.nazwa)}</td>
+          <td><span class="status status-aktywna">${esc(nazwaRoli)}</span></td>
+          <td>
+            <button type="button" class="przycisk przycisk-drugi" onclick="edytuj(${id})">Edytuj</button>
+            <button type="button" class="przycisk" style="background: var(--czerwony-tlo); color: var(--czerwony); border-color: var(--czerwony);" onclick="usun(${id}, '${esc(u.login)}')">Usuń</button>
+          </td>
+        </tr>
+      `;
+        }).join('');
+    }
+
+    async function pobierz() {
+        try {
+            uzytkownicy = await api(API_BASE);
+            renderuj();
+            pokazKomunikat('');
+        } catch (e) {
+            tbody.innerHTML = '<tr><td colspan="5" class="pusto">Nie udało się pobrać listy.</td></tr>';
+            pokazKomunikat(`Błąd pobierania: ${e.message}`, 'blad');
+        }
+    }
+
+    function otworzNowy() {
+        form.reset();
+        document.getElementById('userId').value = '';
+        document.getElementById('tytulModalu').textContent = 'Nowy użytkownik';
+        document.getElementById('hasloDopisek').textContent = '(wymagane)';
+        document.getElementById('haslo').required = true;
+        modal.showModal();
+    }
+
+    window.edytuj = function (id) {
+        const u = uzytkownicy.find(x => Number(x.id ?? x.idUser) === Number(id));
+        if (!u) return;
+        document.getElementById('userId').value = u.id ?? u.idUser;
+        document.getElementById('login').value = u.login ?? '';
+        document.getElementById('nazwa').value = u.nazwa ?? '';
+        document.getElementById('idRoli').value = String(u.idRoli ?? u.rolaId ?? '');
+        document.getElementById('haslo').value = '';
+        document.getElementById('haslo').required = false;
+        document.getElementById('hasloDopisek').textContent = '(opcjonalnie)';
+        document.getElementById('tytulModalu').textContent = `Edycja użytkownika #${id}`;
+        modal.showModal();
+    };
+
+    window.usun = async function (id, login) {
+        if (!confirm(`Usunąć użytkownika "${login}"?`)) return;
+        try {
+            await api(`${API_BASE}/${id}`, { method: 'DELETE' });
+            pokazKomunikat(`Usunięto użytkownika ${login}.`, 'sukces');
+            await pobierz();
+        } catch (e) {
+            pokazKomunikat(`Błąd usuwania: ${e.message}`, 'blad');
+        }
+    };
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('userId').value;
+        const payload = {
+            login: document.getElementById('login').value.trim(),
+            nazwa: document.getElementById('nazwa').value.trim(),
+            idRoli: Number(document.getElementById('idRoli').value)
+        };
+        const haslo = document.getElementById('haslo').value;
+        if (haslo) payload.haslo = haslo;
+
+        try {
+            if (id) {
+                await api(`${API_BASE}/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
+                pokazKomunikat('Zapisano zmiany.', 'sukces');
+            } else {
+                await api(API_BASE, { method: 'POST', body: JSON.stringify(payload) });
+                pokazKomunikat('Dodano użytkownika.', 'sukces');
+            }
+            modal.close();
+            await pobierz();
+        } catch (e) {
+            pokazKomunikat(`Błąd zapisu: ${e.message}`, 'blad');
+        }
+    });
+
+    document.getElementById('btnNowy').addEventListener('click', otworzNowy);
+    document.getElementById('btnAnuluj').addEventListener('click', () => modal.close());
+    document.getElementById('btnOdswiez').addEventListener('click', pobierz);
+    szukajInput.addEventListener('input', renderuj);
+    filtrRoli.addEventListener('change', renderuj);
+
+    pobierz();
+</script>
+</body>
+</html>

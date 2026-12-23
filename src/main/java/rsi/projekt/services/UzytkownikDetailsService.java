@@ -8,6 +8,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import rsi.projekt.entities.Uzytkownik;
 import rsi.projekt.repositories.UzytkownikRepository;
 
@@ -20,8 +21,10 @@ public class UzytkownikDetailsService implements UserDetailsService {
 
     @Override
     @NonNull
+    @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String login) throws UsernameNotFoundException {
-        Uzytkownik user = uzytkownikRepository.findByLogin(login).orElseThrow(() -> new UsernameNotFoundException("User not found"));
+        Uzytkownik user = uzytkownikRepository.findByLogin(login)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
         String roleName = user.getIdRoli().getNazwa().toUpperCase();
 
         //Konwencja spring - role użytkowników zaczynają się od ROLE_
