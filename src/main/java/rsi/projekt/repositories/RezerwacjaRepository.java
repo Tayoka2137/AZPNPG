@@ -12,4 +12,5 @@ public interface RezerwacjaRepository extends JpaRepository<Rezerwacja, Integer>
 
     @EntityGraph(attributePaths = {"uzytkownik", "sprzet"})
     List<Rezerwacja> findAllByOrderByIdDesc();
+    List<Rezerwacja> findAllBySprzet_IdAndStatusRezIn(Integer idSprzetu, List<String> statusy);
 }
