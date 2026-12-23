@@ -20,11 +20,11 @@
 <body>
 
 <header th:fragment="naglowek" class="pasek">
-  <a class="marka" th:href="@{/}" href="../sprzet.html">System wypożyczeń sprzętu MUP</a>
+  <a class="marka" th:href="@{/sprzet}" href="../sprzet.html">System wypożyczeń sprzętu MUP</a>
   <nav class="menu" aria-label="Menu główne">
     <span class="uzytkownik" th:if="${nazwaUzytkownika != null}"
           th:text="${widokIT} ? ${nazwaUzytkownika} + ' (pracownik IT)' : ${nazwaUzytkownika}">Jan Kowalski</span>
-    <a th:href="@{/}" href="../sprzet.html">Sprzęt</a>
+    <a th:href="@{/sprzet}" href="../sprzet.html">Sprzęt</a>
     <a th:href="${widokIT} ? @{/admin/rezerwacje} : @{/rezerwacje}" href="../rezerwacje.html">Rezerwacje</a>
     <form class="wyloguj" method="post" th:action="@{/logout}" action="#">
       <button type="submit" class="link">Wyloguj</button>
